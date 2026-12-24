@@ -38,5 +38,5 @@ status)
   launchctl print "gui/$UID/$LABEL" >/dev/null 2>&1 && echo "running" || echo "not running"
   tail -3 "$LOG" 2>/dev/null || true
   ;;
-*) echo "usage: install.sh install [display name|auto] | uninstall | status" >&2; exit 64 ;;
+*) echo "usage: install.sh install [display name|auto|active] | uninstall | status" >&2; exit 64 ;;
 esac

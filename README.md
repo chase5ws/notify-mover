@@ -4,7 +4,7 @@ Show macOS notifications on the display you choose, without changing your main d
 
 [繁體中文](#繁體中文)
 
-macOS has no setting for this: banners follow the main display. NotifyMover is a small background tool that moves Notification Center's window to another display through the public Accessibility API. It makes no network requests and does not read notification contents.
+macOS has no setting for this: banners follow the main display. NotifyMover is a small background tool that moves Notification Center's window to another display through the public Accessibility API. It makes no network requests and does not read notification text.
 
 ## Install
 
@@ -24,6 +24,14 @@ By default it uses the first display that is not the main one. To pick a display
 ~/Applications/NotifyMover.app/Contents/MacOS/NotifyMover --list
 scripts/install.sh install "DELL U2723QE"
 ```
+
+To have new notifications appear on the display your pointer is on, use `active`:
+
+```bash
+scripts/install.sh install active
+```
+
+Notifications already showing stay where they are until a new one arrives, then all of them move together.
 
 `scripts/install.sh status` shows whether it is running, and `scripts/install.sh uninstall` removes it.
 
@@ -74,6 +82,14 @@ scripts/install.sh install
 ~/Applications/NotifyMover.app/Contents/MacOS/NotifyMover --list
 scripts/install.sh install "DELL U2723QE"
 ```
+
+想讓新通知出現在滑鼠所在的螢幕，用 `active`：
+
+```bash
+scripts/install.sh install active
+```
+
+已經顯示的通知會留在原地，等新的通知來時才一起搬過去。
 
 `scripts/install.sh status` 看有沒有在執行，`scripts/install.sh uninstall` 移除。
 

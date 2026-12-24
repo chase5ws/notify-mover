@@ -3,10 +3,13 @@ import ApplicationServices
 
 final class NotificationMover {
     static let auto = "auto"
+    static let active = "active"
     static let bundleID = "com.apple.notificationcenterui"
 
     var display: String?
     var onMove: (String, AXError) -> Void
+    var isDark: (NSScreen) -> Bool = { _ in false }
+    private var seen: Set<String>?
     private var observer: AXObserver?
     private var observedPid: pid_t = 0
     private var timer: Timer?
@@ -27,6 +30,17 @@ final class NotificationMover {
         return i
     }
 
+    static func inUse(pointer: CGPoint, screens: [CGRect], dark: Set<Int>) -> Int? {
+        let lit = screens.indices.filter { !dark.contains($0) }
+        return lit.first { screens[$0].contains(pointer) } ?? lit.first ?? screens.indices.first
+    }
+
+    // New notifications go to the display in use; ones already showing stay put so they can be clicked.
+    static func follow(ids: Set<String>, seen: Set<String>?, now: Int?, inUse: Int?, dark: Set<Int>) -> Int? {
+        guard let now, let seen, !dark.contains(now), !ids.isEmpty, ids.isSubset(of: seen) else { return inUse }
+        return now
+    }
+
     static func bounds(_ screen: NSScreen) -> CGRect? {
         (screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID).map { CGDisplayBounds($0) }
     }
@@ -41,9 +55,10 @@ final class NotificationMover {
 
     func sweep() {
         let screens = NSScreen.screens
-        guard AXIsProcessTrusted(),
-              let i = Self.pick(display, names: screens.map(\.localizedName)),
-              let target = Self.bounds(screens[i]),
+        let areas = screens.map { Self.bounds($0) ?? .null }
+        let fixed = Self.pick(display, names: screens.map(\.localizedName))
+        let follows = display == Self.active && screens.count > 1
+        guard AXIsProcessTrusted(), fixed != nil || follows,
               let center = NSRunningApplication.runningApplications(withBundleIdentifier: Self.bundleID).first else { return }
         let app = AXUIElementCreateApplication(center.processIdentifier)
         AXUIElementSetMessagingTimeout(app, 1)
@@ -53,10 +68,29 @@ final class NotificationMover {
                   let p = Self.value(window, kAXPositionAttribute), let s = Self.value(window, kAXSizeAttribute) else { continue }
             var now = CGPoint.zero, size = CGSize.zero
             guard AXValueGetValue(p as! AXValue, .cgPoint, &now), AXValueGetValue(s as! AXValue, .cgSize, &size) else { continue }
-            var to = Self.origin(window: size, target: target)
+            var target = fixed
+            if follows {
+                let dark = Set(screens.indices.filter { isDark(screens[$0]) })
+                let ids = Self.notifications(in: window)
+                let middle = CGPoint(x: now.x + size.width / 2, y: now.y + size.height / 2)
+                target = Self.follow(ids: ids, seen: seen, now: areas.firstIndex { $0.contains(middle) },
+                                     inUse: Self.inUse(pointer: CGEvent(source: nil)?.location ?? .zero, screens: areas, dark: dark), dark: dark)
+                seen = ids
+            }
+            guard let i = target, !areas[i].isNull else { continue }
+            var to = Self.origin(window: size, target: areas[i])
             guard abs(now.x - to.x) >= 1 || abs(now.y - to.y) >= 1, let v = AXValueCreate(.cgPoint, &to) else { continue }
             onMove(screens[i].localizedName, AXUIElementSetAttributeValue(window, kAXPositionAttribute as CFString, v))
         }
+    }
+
+    // Identifiers only, never the text.
+    private static func notifications(in e: AXUIElement, depth: Int = 0) -> Set<String> {
+        if let kind = value(e, kAXSubroleAttribute) as? String, kind.hasPrefix("AXNotificationCenter") {
+            return [value(e, "AXIdentifier") as? String ?? "\(CFHash(e))"]
+        }
+        guard depth < 8, let children = value(e, kAXChildrenAttribute) as? [AXUIElement] else { return [] }
+        return children.reduce(into: []) { $0.formUnion(notifications(in: $1, depth: depth + 1)) }
     }
 
     private func observe(_ app: AXUIElement, _ pid: pid_t) {
