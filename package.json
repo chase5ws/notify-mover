@@ -1,0 +1,7 @@
+{
+  "name": "notify-mover",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT",
+  "scripts": { "test": "bash test/run.sh" }
+}
