@@ -1,5 +1,7 @@
 # NotifyMover
 
+> **Moved.** This is now part of [Stilldesk](https://github.com/chase5ws/stilldesk): turn it on in the Dock's settings under **Show notifications on**. This repository gets no further updates.
+
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/brand/logo-dark.png"><img src="assets/brand/logo.png" width="128" alt="NotifyMover logo"></picture></p>
 
 把 macOS 通知移到你指定的螢幕，不用更改主螢幕 · Show macOS notifications on the display you choose, without changing your main display
